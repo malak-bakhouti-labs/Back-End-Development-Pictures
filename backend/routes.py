@@ -35,7 +35,7 @@ def count():
 ######################################################################
 @app.route("/picture", methods=["GET"])
 def get_pictures():
-    pass
+    return jsonify(data), 200
 
 ######################################################################
 # GET A PICTURE
@@ -44,7 +44,8 @@ def get_pictures():
 
 @app.route("/picture/<int:id>", methods=["GET"])
 def get_picture_by_id(id):
-    pass
+    item = next((p for p in data if p["id"] == id), None)
+    return (jsonify(item), 200) if item is not None else (jsonify(message="Picture not found"), 404)
 
 
 ######################################################################
@@ -52,7 +53,13 @@ def get_picture_by_id(id):
 ######################################################################
 @app.route("/picture", methods=["POST"])
 def create_picture():
-    pass
+    item = request.get_json(silent=True)
+    if not isinstance(item, dict) or not isinstance(item.get("id"), int):
+        return jsonify(message="Invalid picture"), 400
+    if any(p["id"] == item["id"] for p in data):
+        return jsonify(Message="picture with id {} already present".format(item["id"])), 302
+    data.append(item)
+    return jsonify(item), 201
 
 ######################################################################
 # UPDATE A PICTURE
@@ -61,11 +68,23 @@ def create_picture():
 
 @app.route("/picture/<int:id>", methods=["PUT"])
 def update_picture(id):
-    pass
+    item = next((p for p in data if p["id"] == id), None)
+    if item is None:
+        return jsonify(message="Picture not found"), 404
+    changes = request.get_json(silent=True)
+    if not isinstance(changes, dict):
+        return jsonify(message="Invalid picture"), 400
+    item.update(changes)
+    item["id"] = id
+    return jsonify(item), 200
 
 ######################################################################
 # DELETE A PICTURE
 ######################################################################
 @app.route("/picture/<int:id>", methods=["DELETE"])
 def delete_picture(id):
-    pass
+    item = next((p for p in data if p["id"] == id), None)
+    if item is None:
+        return jsonify(message="Picture not found"), 404
+    data.remove(item)
+    return "", 204
